@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: filters-hype
+expected_outcome: |
+  Uses a 14-day window; funding news and UI wrappers appear only in the Dropped list; kept items, if any, are architectural primitives with pipeline mappings.

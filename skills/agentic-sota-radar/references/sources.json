@@ -1,0 +1,90 @@
+{
+  "_comment": "Sources for agentic-sota-radar. kind=feed is scanned by scripts/scan_feeds.py; kind=page has no feed and is read by hand each run. All URLs checked live on 2026-12-01.",
+  "sources": [
+    {
+      "name": "Anthropic Engineering",
+      "tier": "primary",
+      "kind": "page",
+      "url": "https://www.anthropic.com/engineering",
+      "note": "No feed: /engineering/rss.xml and /rss.xml return 404 and the page has no alternate link."
+    },
+    {
+      "name": "OpenAI Developers blog",
+      "tier": "primary",
+      "kind": "feed",
+      "url": "https://developers.openai.com/rss.xml",
+      "page": "https://developers.openai.com/blog",
+      "note": "Feed URL from the blog's rel=alternate link. Newest entry 2026-05-05 when checked on 2026-12-01; if the scanner reports it stale, read the blog page instead."
+    },
+    {
+      "name": "Google DeepMind (blog.google)",
+      "tier": "primary",
+      "kind": "feed",
+      "url": "https://blog.google/technology/google-deepmind/rss/",
+      "page": "https://deepmind.google/discover/blog/",
+      "note": "deepmind.google has no working feed; this blog.google feed carries its posts."
+    },
+    {
+      "name": "Simon Willison coding-agents",
+      "tier": "practitioner",
+      "kind": "feed",
+      "url": "https://simonwillison.net/tags/coding-agents.atom",
+      "note": "Active tag. The ai-agents tag feed has had no post since 2026-05-13."
+    },
+    {
+      "name": "Latent Space",
+      "tier": "practitioner",
+      "kind": "feed",
+      "url": "https://latent.space/feed",
+      "note": "Carries the AINews daily digest (news.smol.ai feed stale since 2026-09-09); follow each item to its primary source."
+    },
+    {
+      "name": "HumanLayer blog",
+      "tier": "practitioner",
+      "kind": "page",
+      "url": "https://www.humanlayer.dev/blog"
+    },
+    {
+      "name": "MCP spec releases",
+      "tier": "spec",
+      "kind": "feed",
+      "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
+      "page": "https://modelcontextprotocol.io/specification/draft/changelog",
+      "stale_days": 365,
+      "note": "Spec releases ship a few times a year; the draft changelog page covers changes in between."
+    },
+    {
+      "name": "MCP draft changelog",
+      "tier": "spec",
+      "kind": "page",
+      "url": "https://modelcontextprotocol.io/specification/draft/changelog",
+      "note": "Unreleased spec changes land here before a release."
+    },
+    {
+      "name": "Agent Skills spec commits",
+      "tier": "spec",
+      "kind": "feed",
+      "url": "https://github.com/agentskills/agentskills/commits/main.atom",
+      "page": "https://agentskills.io/specification"
+    },
+    {
+      "name": "Claude Agent SDK (Python) releases",
+      "tier": "harness",
+      "kind": "feed",
+      "url": "https://github.com/anthropics/claude-agent-sdk-python/releases.atom"
+    },
+    {
+      "name": "OpenAI Agents SDK (Python) releases",
+      "tier": "harness",
+      "kind": "feed",
+      "url": "https://github.com/openai/openai-agents-python/releases.atom"
+    },
+    {
+      "name": "GitHub trending harnesses",
+      "tier": "harness",
+      "kind": "page",
+      "url": "https://github.com/trending/python?since=weekly",
+      "note": "Keep only small, readable agent harnesses; also web-search 'minimal agent harness' for the window."
+    }
+  ]
+}

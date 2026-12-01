@@ -13,6 +13,7 @@ Generic Claude Code preferences and subagent definitions, shared so they can be 
 | `rules/prefer-otb.md` | Global rule: prefer an off-the-shelf library or tool over hand-rolled code when it meets the requirement; reject it only after a test shows a real failure; required "OTB check" block for any hand-rolled component. |
 | `agents/researcher.md` | Read-only research that must ground every claim in code or commands it ran. Runs on Sonnet. |
 | `skills/jira-cli/SKILL.md` | Skill for reading, searching and (only when asked) writing Jira tickets with `jira-cli`. Covers loading shell credentials, JQL pitfalls and safe write rules. |
+| `skills/agentic-sota-radar/` | Skill for a weekly agentic-engineering radar and one-source teardowns: a feed scanner (`feedparser`, with seen-link and stale-feed tracking, offline tests), a source list, a report template, and eval cases. Maps findings to your own pipeline through a private map at `~/.config/agentic-sota-radar/pipeline-map.md` (template in `references/`). Needs `uv`. |
 | `examples/settings.example.json` | Keys to merge into `~/.claude/settings.json`: `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, default model, and the caveman and context-mode plugins. |
 | `examples/zshrc-headroom.sh` | Shell snippet: route `claude` through the Headroom proxy and protect `Read` results from lossy compression. |
 | `examples/CLAUDE.local.md.example` | Template for a per-project, untracked `CLAUDE.local.md` with the model-delegation, propose-first and open-research (design from first principles) rules. |
