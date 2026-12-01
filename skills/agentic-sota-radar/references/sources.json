@@ -6,7 +6,7 @@
       "tier": "primary",
       "kind": "page",
       "url": "https://www.anthropic.com/engineering",
-      "note": "No feed: /engineering/rss.xml and /rss.xml return 404 and the page has no alternate link."
+      "note": "No feed: /engineering/rss.xml, /rss.xml, /feed.xml and /engineering/feed return 404 and the page has no alternate link. Posts live under /research/. sitemap.xml is no substitute: it mixes engineering and research posts, and its lastmod is the last edit, not the publish date."
     },
     {
       "name": "OpenAI Developers blog",
@@ -14,7 +14,7 @@
       "kind": "feed",
       "url": "https://developers.openai.com/rss.xml",
       "page": "https://developers.openai.com/blog",
-      "note": "Feed URL from the blog's rel=alternate link. Newest entry 2026-05-05 when checked on 2026-12-01; if the scanner reports it stale, read the blog page instead."
+      "note": "Feed URL from the blog's rel=alternate link. It carries docs pages, not new blog posts (newest entry 2026-05-05 when checked on 2026-12-01; /blog/rss.xml is 404). The blog page renders post dates client-side, so get the dates from WebSearch restricted to developers.openai.com."
     },
     {
       "name": "Google DeepMind (blog.google)",
@@ -72,6 +72,27 @@
       "tier": "harness",
       "kind": "feed",
       "url": "https://github.com/anthropics/claude-agent-sdk-python/releases.atom"
+    },
+    {
+      "name": "Anthropic SDK (Python) releases",
+      "tier": "harness",
+      "kind": "feed",
+      "url": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
+      "note": "New Claude API features (tool types, betas, tool runner) appear here first. Checked live 2026-12-01: 10 entries, newest v2.16.0."
+    },
+    {
+      "name": "Agno releases",
+      "tier": "harness",
+      "kind": "feed",
+      "url": "https://github.com/agno-agi/agno/releases.atom",
+      "note": "Agent and workflow framework. Checked live 2026-12-01: 10 entries, newest v3.2.1 (2026-11-17)."
+    },
+    {
+      "name": "MLflow releases",
+      "tier": "harness",
+      "kind": "feed",
+      "url": "https://github.com/mlflow/mlflow/releases.atom",
+      "note": "GenAI tracing and evaluation (trajectory graders). Checked live 2026-12-01: 10 entries, newest 2026-12-01."
     },
     {
       "name": "OpenAI Agents SDK (Python) releases",

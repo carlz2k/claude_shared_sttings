@@ -26,6 +26,8 @@ The window "today" looks back 48 hours, not to midnight: a morning run must stil
 posts, and feeds often publish or timestamp entries hours late. The seen file stops any repeats.
 
 Behind a TLS-inspecting proxy, point SSL_CERT_FILE at a CA bundle that includes the proxy's root CA.
+scan exits with an error when SSL_CERT_FILE or SSL_CERT_DIR names a path that does not exist: OpenSSL would
+then load no trust roots, and every feed would fail with CERTIFICATE_VERIFY_FAILED, which looks like a proxy fault.
 Feed text is untrusted third-party data. The script only lists it; it never acts on it.
 """
 
@@ -60,6 +62,14 @@ def parse_window(value: str) -> int:
     if value.endswith("d") and days.isdigit() and 1 <= int(days) <= MAX_WINDOW_DAYS:
         return int(days) * 24
     raise argparse.ArgumentTypeError(f"window must be today, week or <N>d with N in 1..{MAX_WINDOW_DAYS}, got {value!r}")
+
+
+def check_trust_env(environ=os.environ) -> None:
+    """Refuse an SSL_CERT_FILE or SSL_CERT_DIR that points at nothing, so the run fails with the real cause."""
+    for name, exists in (("SSL_CERT_FILE", os.path.isfile), ("SSL_CERT_DIR", os.path.isdir)):
+        value = environ.get(name)
+        if value and not exists(value):
+            raise SystemExit(f"error: {name}={value} does not exist; create it or unset {name}")
 
 
 def load_sources(path: pathlib.Path) -> list[dict]:
@@ -218,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
             parse_window(args.window)
         except argparse.ArgumentTypeError as exc:
             scan_cmd.error(str(exc))
+        check_trust_env()
         socket.setdefaulttimeout(TIMEOUT_SECONDS)
         result = scan(load_sources(args.sources), args.state_dir, args.window, now)
     json.dump(result, sys.stdout, indent=1)

@@ -164,6 +164,27 @@ def test_cli_rejects_bad_window(tmp_path, capsys):
     assert "window must be" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("name", ["SSL_CERT_FILE", "SSL_CERT_DIR"])
+def test_trust_env_rejects_missing_path(tmp_path, name):
+    missing = str(tmp_path / "absent")
+    with pytest.raises(SystemExit, match=f"{name}={missing} does not exist"):
+        scan_feeds.check_trust_env({name: missing})
+
+
+def test_trust_env_accepts_existing_paths_and_unset(tmp_path):
+    bundle = tmp_path / "ca.pem"
+    bundle.write_text("")
+    scan_feeds.check_trust_env({"SSL_CERT_FILE": str(bundle), "SSL_CERT_DIR": str(tmp_path)})
+    scan_feeds.check_trust_env({})
+    scan_feeds.check_trust_env({"SSL_CERT_FILE": ""})
+
+
+def test_cli_scan_refuses_missing_cert_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "absent.pem"))
+    with pytest.raises(SystemExit, match="does not exist"):
+        scan_feeds.main(["--state-dir", str(tmp_path), "scan"])
+
+
 def test_cli_finish_round_trip(tmp_path, capsys):
     scan_feeds.main(["--state-dir", str(tmp_path), "finish", "--reported", "https://a/1", "--dropped", "https://a/2"])
     out = json.loads(capsys.readouterr().out)

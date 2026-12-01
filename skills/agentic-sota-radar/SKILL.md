@@ -50,11 +50,15 @@ uv run --no-project --with 'feedparser==6.0.11' python -I \
 ```
 
 Behind a TLS-inspecting corporate proxy, feeds fail with
-`CERTIFICATE_VERIFY_FAILED` or `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. If
-`~/.config/certs/ca-bundle.pem` exists, prefix the command with
-`SSL_CERT_FILE=~/.config/certs/ca-bundle.pem`. Do not switch TLS verification
-off to get past it: the error means a trust root is missing, and the fix is to
-add that root.
+`CERTIFICATE_VERIFY_FAILED` or `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. Only when
+`test -f ~/.config/certs/ca-bundle.pem` succeeds, prefix the command with
+`SSL_CERT_FILE=~/.config/certs/ca-bundle.pem`. A path that does not exist
+makes OpenSSL load no roots at all, so the scanner refuses it with an error.
+On macOS, the bundle can be built from the system keychains (proxy roots are
+installed there):
+`mkdir -p ~/.config/certs && security find-certificate -a -p /Library/Keychains/System.keychain /System/Library/Keychains/SystemRootCertificates.keychain > ~/.config/certs/ca-bundle.pem`.
+Do not switch TLS verification off to get past it: the error means a trust
+root is missing, and the fix is to add that root.
 
 The JSON output (fields documented in the script's docstring) gives
 `report_date`, `gap_warning`, `coverage` and `items`. Then:
@@ -62,15 +66,18 @@ The JSON output (fields documented in the script's docstring) gives
 - **`gap_warning` set**: the last run was longer ago than the window, so items
   in between may be missing. Put the warning at the top of the report and
   suggest `/agentic-sota-radar week` (or `<N>d`) to catch up.
-- **`manual` sources** have no feed. On a daily run, check only the date of the
-  newest post on the page, and read the full post only when it is inside the
-  window; this keeps a daily run cheap. On a longer window, pick every entry in
-  the window.
+- **`manual` sources** have no feed. Read the page with the session's web
+  tool, not a hand-written fetch script. On a daily run, check only the date of
+  the newest post on the page, and read the full post only when it is inside
+  the window; this keeps a daily run cheap. On a longer window, pick every
+  entry in the window. When the page renders its dates client-side (the
+  source's `note` says so), get the dates from WebSearch restricted to the
+  source's domain.
 - **`error` sources**: try the session's web tool once, then WebSearch
   `site:<host>` for the window.
 - **`stale` sources** answer but have not updated in their `stale_days`
-  (default 45). Read the page instead. If the site moved its feed, fix the URL
-  in `references/sources.json`.
+  (default 45). Read the page instead, the same way as a `manual` source. If
+  the site moved its feed, fix the URL in `references/sources.json`.
 
 Name every source you still cannot read in the report. An unread source must be
 visible, because a silent gap makes a broken scan look like a quiet day.
