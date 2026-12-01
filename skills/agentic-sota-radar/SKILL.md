@@ -1,6 +1,7 @@
 ---
 name: agentic-sota-radar
-description: Weekly state-of-the-art radar for agentic engineering. Scans high-signal sources (Anthropic/OpenAI/DeepMind engineering blogs, Simon Willison, Latent Space/AINews, HumanLayer, MCP and Agent Skills spec changes, agent SDK releases, small open-source harnesses), keeps only architectural primitives, and maps each one to a concrete change in the user's own agent pipeline, such as an agentic pipeline that builds cloud or SaaS integrations. Also does a deep teardown of one named repo, paper or post. Use whenever the user asks for a SOTA briefing, "what's new in agents this week", an agentic-engineering radar or digest, a teardown of an agent harness, framework or paper, or "how could this new agent technique improve our pipeline", even if they don't say "radar".
+description: Daily (default) or weekly state-of-the-art radar for agentic engineering. Scans high-signal sources (Anthropic/OpenAI/DeepMind engineering blogs, Simon Willison, Latent Space/AINews, HumanLayer, MCP and Agent Skills spec changes, agent SDK releases, small open-source harnesses), keeps only architectural primitives, and maps each one to a concrete change in the user's own agent pipeline, such as an agentic pipeline that builds cloud or SaaS integrations. Also does a deep teardown of one named repo, paper or post. Use whenever the user asks for today's or this week's SOTA briefing, "what's new in agents today", an agentic-engineering radar or digest, a teardown of an agent harness, framework or paper, or "how could this new agent technique improve our pipeline", even if they don't say "radar".
+compatibility: Needs uv (runs the bundled feed scanner with feedparser) and web access.
 ---
 
 # Agentic SOTA Radar
@@ -8,41 +9,45 @@ description: Weekly state-of-the-art radar for agentic engineering. Scans high-s
 Find the few new ideas in agentic engineering that would change how the user's
 agent pipeline works, and say exactly where they would apply. The reader is an
 engineer on that pipeline. They want primitives they can build, not news. One
-real, well-mapped item beats three vague ones.
+real, well-mapped item beats three vague ones, and most days the right answer
+is "nothing new".
 
 This skill is analysis only. It never edits the pipeline's code. A mapping that
 would replace an existing design is labelled **reversal** and is a proposal for
 the owner to decide.
 
-## Modes
+## Arguments
 
-- **Radar** (default, weekly): scan all sources for a time window, keep at most
-  3 items.
-- **Teardown**: the user names one repo, paper or post. Skip the scan and the
-  filter, and go to step 3 for that source, in more depth (see "Teardown").
+Read the user's words (or the slash-command arguments) as one of these:
+
+| User says | Mode | Scanner `--window` |
+|-----------|------|--------------------|
+| nothing, "today", "daily", "what's new" | daily radar | `today` (48 hours) |
+| "week", "weekly", "this week" | weekly radar | `week` (8 days) |
+| "last 14 days", "14d", "two weeks" | radar | `14d` (1 to 90 days) |
+| "teardown <url>", or names one repo, paper or post | teardown | no scan |
+
+"Today" looks back 48 hours on purpose. A morning run must still see last
+evening's posts, and feeds often publish entries hours late. The scanner skips
+every link an earlier run already reported or dropped, so the overlap never
+shows an item twice.
 
 ## Setup: the pipeline map
 
 The target pipeline is private to the user, so its map lives outside the skill,
 at `~/.config/agentic-sota-radar/pipeline-map.md`. Read it first. If it does not
 exist, ask the user which pipeline to map against, then create the file from
-`references/pipeline-map.example.md` with them. Without a target, a radar run
-can still list primitives, but say that the mappings are missing.
+`references/pipeline-map.example.md` with them. Without a map, a run can still
+list primitives, but the report must say that the mappings are missing.
 
 ## Workflow
 
 ### 1. Scan
 
-Run the feed scanner. It reads `references/sources.json`, keeps entries inside
-the window, and drops links that earlier runs already reported:
-
 ```bash
 uv run --no-project --with 'feedparser==6.0.11' python -I \
-  ~/.claude/skills/agentic-sota-radar/scripts/scan_feeds.py --days 8
+  ~/.claude/skills/agentic-sota-radar/scripts/scan_feeds.py scan --window today
 ```
-
-Use the user's window if they give one (`--days 14` for "two weeks"). The
-default of 8 days is a weekly run plus one day of overlap.
 
 Behind a TLS-inspecting corporate proxy, feeds fail with
 `CERTIFICATE_VERIFY_FAILED` or `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. If
@@ -51,14 +56,24 @@ Behind a TLS-inspecting corporate proxy, feeds fail with
 off to get past it: the error means a trust root is missing, and the fix is to
 add that root.
 
-The output has `coverage` (one row per source) and `items`, newest first. For
-every `manual` source (no feed), read the page with the session's web tool and
-pick entries in the window. For an `error` source, try the web tool once, then
-WebSearch `site:<host>` for the window. A `stale` source answers but has not
-updated in its `stale_days` (default 45): read its page instead, and if the site moved its feed, fix
-the URL in `references/sources.json`. Name every source you still cannot read
-in the report: an unread source must be visible, because a silent gap makes a
-broken scan look like a quiet week.
+The JSON output (fields documented in the script's docstring) gives
+`report_date`, `gap_warning`, `coverage` and `items`. Then:
+
+- **`gap_warning` set**: the last run was longer ago than the window, so items
+  in between may be missing. Put the warning at the top of the report and
+  suggest `/agentic-sota-radar week` (or `<N>d`) to catch up.
+- **`manual` sources** have no feed. On a daily run, check only the date of the
+  newest post on the page, and read the full post only when it is inside the
+  window; this keeps a daily run cheap. On a longer window, pick every entry in
+  the window.
+- **`error` sources**: try the session's web tool once, then WebSearch
+  `site:<host>` for the window.
+- **`stale` sources** answer but have not updated in their `stale_days`
+  (default 45). Read the page instead. If the site moved its feed, fix the URL
+  in `references/sources.json`.
+
+Name every source you still cannot read in the report. An unread source must be
+visible, because a silent gap makes a broken scan look like a quiet day.
 
 Digests (AINews, Latent Space roundups) are leads, not sources. Follow each lead
 to its primary source before you judge it.
@@ -111,25 +126,37 @@ adopting a maintained component is usually better than hand-writing the pattern.
 
 ### 5. Write the report
 
-Save to `~/Downloads/agentic-sota-radar-YYYY-MM-DD.md`, or where the user asks
-(teardown: `agentic-sota-teardown-<slug>-YYYY-MM-DD.md`). In chat, give the path
-and one line per item.
+File: `~/Downloads/agentic-sota-radar-<report_date>.md` (daily and other
+windows), or where the user asks. Teardown:
+`~/Downloads/agentic-sota-teardown-<slug>-<report_date>.md`. Use `report_date`
+from the scan: it is the local date, which is the date the user expects.
 
-Then record the links you reported, so the next run skips them:
+If the file already exists (a second run on the same day), append a section
+`## Update HH:MM` with only the new items and coverage, and leave the earlier
+content as it is. In chat, give the path and one line per item.
+
+### 6. Finish
+
+Run this at the end of every radar run, also when nothing was found, because the
+next run's gap warning depends on it:
 
 ```bash
 uv run --no-project --with 'feedparser==6.0.11' python -I \
-  ~/.claude/skills/agentic-sota-radar/scripts/scan_feeds.py --mark-seen <link> [<link> ...]
+  ~/.claude/skills/agentic-sota-radar/scripts/scan_feeds.py finish \
+  --reported <link> ... --dropped <link> ...
 ```
 
-Mark only reported items. Dropped items stay unmarked, so a later primary source
-on the same topic still gets a fresh look.
+Pass every scanned item's link under its verdict (leave out an empty flag).
+Recording dropped links stops a daily run from judging the same post again
+tomorrow. A later primary source on the same topic has a new link, so it still
+gets a fresh look. A teardown does not run `finish`.
 
 ## Report template
 
 ```markdown
-# Agentic SOTA Radar — <YYYY-MM-DD>
-Window: <start> to <end>. Sources read: <n>/<total>. Not read: <source: reason> (or "none").
+# Agentic SOTA Radar — <report_date> (<window>)
+Window: <cutoff> to now. Sources read: <n>/<total>. Not read: <source: reason> (or "none").
+<gap_warning, when set>
 
 ## 1. <Primitive name>
 **Primitive / pattern:** <one sentence, technical>
@@ -153,8 +180,9 @@ Window: <start> to <end>. Sources read: <n>/<total>. Not read: <source: reason> 
 invent. Take it from the source when the source says it. When you infer it,
 mark it "inferred" so the reader knows how much weight it carries.
 
-If no item passes the filter, write the report anyway with the coverage line and
-the Dropped list. "Nothing new" is a valid result.
+When no item passes the filter, the report is the header, the line "Nothing new
+that changes how agents are built", and the Dropped list. A short, honest daily
+report is the expected result most days.
 
 ## Teardown
 
@@ -182,8 +210,9 @@ step, no code and no effect, so the reader cannot act on it.
 
 ## Files
 
-- `scripts/scan_feeds.py`: feed scan and seen-link state
-  (`~/.local/state/agentic-sota-radar/seen.jsonl`).
+- `scripts/scan_feeds.py`: `scan` and `finish`; state in
+  `~/.local/state/agentic-sota-radar/` (`seen.jsonl`, `state.json`).
 - `scripts/test_scan_feeds.py`: offline tests; the run command is in its docstring.
-- `references/sources.json`: the source list. Edit it to add or remove sources.
+- `references/sources.json`: the source list. Edit it to add or remove sources;
+  `stale_days` overrides the stale threshold for a slow source.
 - `references/pipeline-map.example.md`: template for the private pipeline map.

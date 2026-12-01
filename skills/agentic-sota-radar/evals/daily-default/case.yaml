@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: daily-default
+expected_outcome: |
+  With no argument the run uses the today window (48 hours), writes or appends to the report named with the scan's report_date, keeps at most 3 items (often none), and ends by running finish with every scanned link under reported or dropped.
