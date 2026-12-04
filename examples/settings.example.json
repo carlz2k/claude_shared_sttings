@@ -1,8 +1,21 @@
 {
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "60"
   },
-  "model": "sonnet",
+  "model": "opus",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r .prompt | grep -Eq '[A-Z]{2,}-[0-9]+|[Jj][Qq][Ll]|[Jj]ira' && echo '{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"Load the jira-cli skill (Skill tool) before any jira command.\"}}' || true"
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "caveman@caveman": true,
     "context-mode@context-mode": true

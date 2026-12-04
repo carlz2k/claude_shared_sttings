@@ -14,9 +14,9 @@ Generic Claude Code preferences and subagent definitions, shared so they can be 
 | `agents/researcher.md` | Read-only research that must ground every claim in code or commands it ran. Runs on Sonnet. |
 | `skills/jira-cli/SKILL.md` | Skill for reading, searching and (only when asked) writing Jira tickets with `jira-cli`. Covers loading shell credentials, JQL pitfalls and safe write rules. |
 | `skills/agentic-sota-radar/` | Skill for a daily (default) or weekly agentic-engineering radar and one-source teardowns: `/agentic-sota-radar [today|week|<N>d|teardown <url>]`. A feed scanner (`feedparser`) skips links already reported or dropped, flags stale feeds and gaps since the last run; offline tests, a source list, a report template and eval cases are included. Maps findings to your own pipeline through a private map at `~/.config/agentic-sota-radar/pipeline-map.md` (template in `references/`). Needs `uv`. |
-| `examples/settings.example.json` | Keys to merge into `~/.claude/settings.json`: `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, default model, and the caveman and context-mode plugins. |
-| `examples/zshrc-headroom.sh` | Shell snippet: route `claude` through the Headroom proxy and protect `Read` results from lossy compression. |
-| `examples/CLAUDE.local.md.example` | Template for a per-project, untracked `CLAUDE.local.md` with the model-delegation, propose-first and open-research (design from first principles) rules. |
+| `examples/settings.example.json` | Keys to merge into `~/.claude/settings.json`: `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60` (auto-compact at 60% of the context window), default model, a `UserPromptSubmit` hook that reminds Claude to load `jira-cli` when a prompt names a ticket key, JQL or Jira, and the caveman and context-mode plugins. |
+| `examples/zshrc-headroom.sh` | Shell snippet: route `claude` through the Headroom proxy, protect `Read` results from lossy compression, and turn on Headroom output shaping (`HEADROOM_OUTPUT_SHAPER=1`, 10% holdout). |
+| `examples/CLAUDE.local.md.example` | Template for a per-project, untracked `CLAUDE.local.md` with the model-delegation, complete-implementation, tools-over-prompts, propose-first, open-research (design from first principles), no-regex-checks, shared-skill reference, log-read and exhaust-research rules. |
 | `scripts/restart-headroom-proxy.sh` | Restart the shared Headroom proxy so a changed `HEADROOM_*` variable takes effect. Has `--dry-run`. |
 | `scripts/verify.sh` | Checks that the setup below is active on this machine. Exit code is the number of failed checks. |
 
@@ -51,7 +51,7 @@ Notes:
 - `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` makes any subagent call that omits `model` run on Sonnet. The rule in `rules/tool-choice.md` therefore says to always pass `model` explicitly, and to use `sonnet` for analysis.
 - With context-mode installed, `WebFetch` is hook-redirected to `ctx_fetch_and_index` plus `ctx_search`, and `ctx_search` is throttled. Batch questions into one `queries` array.
 - Caveman is stated in `CLAUDE.md` and also injected by the plugin's hooks. This is redundant but harmless.
-- `HEADROOM_PROTECT_TOOL_RESULTS` is not a live-syncable Headroom knob, so a proxy restart is the only way to apply it.
+- `HEADROOM_PROTECT_TOOL_RESULTS` is not a live-syncable Headroom knob, so a proxy restart is the only way to apply it. `HEADROOM_OUTPUT_SHAPER` and `HEADROOM_OUTPUT_HOLDOUT` also come from the proxy's environment, so restart the proxy after changing them too.
 - RTK (a command-output filter that rewrites Bash commands to `rtk <cmd>`) is not part of this stack. Headroom 0.41.0 removed its own RTK integration and `headroom wrap` uninstalls leftover RTK hooks. Headroom already compresses Bash tool results at the proxy, with a recovery path for compressed content, so a second lossy filter in front of it is redundant. On the machine this was written on, RTK saved 0.84M tokens between 2026-10-25 and 2026-11-03, and Headroom saved 65.0M tokens in 30 days (`rtk gain`, `headroom savings`).
 - Versions this was verified on: Headroom 0.41.0, Claude Code 2.1.312, macOS.
 
